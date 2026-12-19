@@ -79,29 +79,25 @@ class TonConnectManager {
         document.getElementById('batch-section').classList.add('hidden');
     }
 
-    // ✅ UPDATED: Fetches REAL on-chain balance using TonAPI
     async fetchBalance() {
         if (!this.userAddress) return;
 
         try {
-            // Fetch real balance from TonAPI (Free, no API key needed for basic use)
+            // Fetch real balance from TonAPI
             const response = await fetch(`https://tonapi.io/v2/accounts/${this.userAddress}`);
             const data = await response.json();
 
             if (data.balance) {
-                // The API returns balance in nanotons. Divide by 1,000,000,000 to get TON.
                 this.userBalance = parseInt(data.balance) / 1e9;
             } else {
                 this.userBalance = 0;
             }
 
-            // Update the UI with the REAL balance
             document.getElementById('user-balance').textContent = this.userBalance.toFixed(2);
             console.log('✅ Real balance fetched:', this.userBalance, 'TON');
 
         } catch (error) {
             console.error('❌ Failed to fetch real balance:', error);
-            // Fallback to 0 if API fails
             this.userBalance = 0;
             document.getElementById('user-balance').textContent = '0.00';
         }
@@ -111,7 +107,8 @@ class TonConnectManager {
         return address.slice(0, 6) + '...' + address.slice(-4);
     }
 
-        async sendBatchTransaction(messages) {
+    // ✅ FIXED: Removed showLoading() from here to prevent scope errors
+    async sendBatchTransaction(messages) {
         if (!this.isConnected) throw new Error('Wallet not connected');
 
         const transaction = {
