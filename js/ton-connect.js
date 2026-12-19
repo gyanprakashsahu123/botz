@@ -67,18 +67,7 @@ class TonConnectManager {
         document.getElementById('batch-section').classList.add('hidden');
     }
 
-    async fetchBalance() {
-        if (!this.userAddress) return;
-        
-        try {
-            // Mock balance for demo - replace with real API later
-            this.userBalance = Math.random() * 10 + 1;
-            document.getElementById('user-balance').textContent = 
-                this.userBalance.toFixed(2);
-        } catch (error) {
-            console.error('Failed to fetch balance:', error);
-        }
-    }
+    
 
     formatAddress(address) {
         return address.slice(0, 6) + '...' + address.slice(-4);
