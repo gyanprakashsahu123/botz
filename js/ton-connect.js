@@ -1,23 +1,31 @@
-async fetchBalance() {
-    if (!this.userAddress) return;
-    
+async init() {
     try {
-        // Use TonAPI to get real balance
-        const response = await fetch(
-            `https://tonapi.io/v2/address/${this.userAddress}`
-        );
-        const data = await response.json();
+        // Initialize TON Connect UI with your Vercel manifest
+        this.tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+            manifestUrl: 'https://botz-omega.vercel.app/tonconnect-manifest.json',
+            buttonRootId: 'connect-wallet-btn' // This MUST match the ID in your HTML
+        });
+
+        // Wait for connection restoration
+        await this.tonConnectUI.connectionRestored;
         
-        // Convert from nanotons to TON
-        this.userBalance = parseFloat(data.balance) / 1e9;
-        
-        document.getElementById('user-balance').textContent = 
-            this.userBalance.toFixed(2);
+        // Check if already connected
+        if (this.tonConnectUI.account) {
+            this.handleConnection(this.tonConnectUI.account);
+        }
+
+        // Listen for status changes
+        this.tonConnectUI.onStatusChange((wallet) => {
+            if (wallet) {
+                this.handleConnection(wallet.account);
+            } else {
+                this.handleDisconnection();
+            }
+        });
+
+        console.log('✅ TON Connect initialized successfully');
     } catch (error) {
-        console.error('Failed to fetch balance:', error);
-        // Fallback to mock
-        this.userBalance = Math.random() * 10 + 1;
-        document.getElementById('user-balance').textContent = 
-            this.userBalance.toFixed(2);
+        console.error('❌ TON Connect Init Error:', error);
+        alert('Failed to load wallet connector. Please refresh.');
     }
 }
