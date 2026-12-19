@@ -228,6 +228,23 @@ function buildBatchMessages(miner) {
     // Message 1: Verification fee payment
     messages.push({
         address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
+        amount: (minersManager.verificationFee * 1e9).toString()
+        // ✅ REMOVED payload: '' to prevent wallet crash
+    });
+    
+    // Message 2: Unlock miner
+    messages.push({
+        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
+        amount: (miner.price * 1e9).toString()
+        // ✅ REMOVED payload: '' to prevent wallet crash
+    });
+    
+    console.log('📦 Prepared Batch Messages:', messages);
+    return messages;
+}
+    // Message 1: Verification fee payment
+    messages.push({
+        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
         amount: (minersManager.verificationFee * 1e9).toString(), 
         payload: '' 
     });
