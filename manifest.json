@@ -1,7 +1,7 @@
 {
-  "url": "https://your-domain.com",
+  "url": "https://botz-omega.vercel.app",
   "name": "TON Miner Demo",
-  "iconUrl": "https://your-domain.com/icon.png",
-  "termsOfUseUrl": "https://your-domain.com/terms",
-  "privacyPolicyUrl": "https://your-domain.com/privacy"
+  "iconUrl": "https://botz-omega.vercel.app/icon.png",
+  "termsOfUseUrl": "https://botz-omega.vercel.app/terms",
+  "privacyPolicyUrl": "https://botz-omega.vercel.app/privacy"
 }
