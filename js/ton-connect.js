@@ -111,22 +111,23 @@ class TonConnectManager {
         return address.slice(0, 6) + '...' + address.slice(-4);
     }
 
-    async sendBatchTransaction(messages) {
+        async sendBatchTransaction(messages) {
         if (!this.isConnected) throw new Error('Wallet not connected');
 
         const transaction = {
-            validUntil: Math.floor(Date.now() / 1000) + 600, // 10 minutes
+            validUntil: Math.floor(Date.now() / 1000) + 600,
             messages: messages
         };
 
+        console.log('🚀 Sending Transaction to Wallet:', transaction);
+
         try {
-            showLoading(true);
+            // The wallet UI will open here
             const result = await this.tonConnectUI.sendTransaction(transaction);
-            showLoading(false);
+            console.log('✅ Transaction Sent Successfully:', result);
             return result;
         } catch (error) {
-            showLoading(false);
-            console.error('Transaction error:', error);
+            console.error('❌ Transaction Failed or Rejected:', error);
             throw error;
         }
     }
