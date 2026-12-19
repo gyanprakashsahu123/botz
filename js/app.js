@@ -1,16 +1,33 @@
+// Main Application Logic
+
 let tonConnect;
 let minersManager;
 
+// Initialize app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
+    // Safety check to ensure ton-connect.js loaded properly
+    if (typeof TonConnectManager === 'undefined') {
+        console.error('TonConnectManager not loaded! Check ton-connect.js');
+        alert('App initialization failed. Please refresh.');
+        return;
+    }
+
+    // Initialize managers
     tonConnect = new TonConnectManager();
     minersManager = new MinersManager();
+    
+    // Setup event listeners
     setupEventListeners();
+    
+    console.log('TON Miner Demo initialized');
 });
 
 function setupEventListeners() {
+    // Smart unlock button
     document.getElementById('smart-unlock-btn').addEventListener('click', handleSmartUnlock);
 }
 
+// Render miners grid
 function renderMiners() {
     const minersGrid = document.getElementById('miners-grid');
     const miners = minersManager.getAllMiners();
@@ -25,6 +42,7 @@ function renderMiners() {
     });
 }
 
+// Create miner card element
 function createMinerCard(miner, canAfford) {
     const card = document.createElement('div');
     card.className = `miner-card ${miner.isUnlocked ? 'unlocked' : ''}`;
@@ -41,6 +59,16 @@ function createMinerCard(miner, canAfford) {
         </div>
         <div class="miner-name">${miner.name}</div>
         <div class="miner-description">${miner.description}</div>
+        <div class="miner-stats">
+            <div class="stat-item">
+                <div class="stat-label">Hash Rate</div>
+                <div class="stat-value">${miner.hashRate}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Daily Earnings</div>
+                <div class="stat-value">${miner.dailyEarnings}</div>
+            </div>
+        </div>
         <div class="miner-price">${miner.price} TON</div>
         <button class="unlock-btn" 
                 onclick="handleUnlockMiner(${miner.id})" 
@@ -52,8 +80,63 @@ function createMinerCard(miner, canAfford) {
     return card;
 }
 
+// Handle individual miner unlock
+async function handleUnlockMiner(minerId) {
+    const miner = minersManager.getMinerById(minerId);
+    if (!miner) {
+        showToast('Miner not found', 'error');
+        return;
+    }
+    
+    if (minersManager.isMinerUnlocked(minerId)) {
+        showToast('Miner already unlocked', 'info');
+        return;
+    }
+    
+    const balance = tonConnect.getBalance();
+    const cost = minersManager.calculateBatchCost(miner.price);
+    
+    if (balance < cost.total) {
+        showToast('Insufficient balance', 'error');
+        return;
+    }
+    
+    // Show confirmation
+    const confirmed = confirm(`Unlock ${miner.name}?\n\nPrice: ${miner.price} TON\nFee: ${cost.verificationFee} TON\nTotal: ${cost.total.toFixed(2)} TON\n\nProceed?`);
+    
+    if (!confirmed) return;
+    
+    try {
+        // Build batch transaction
+        const messages = buildBatchMessages(miner);
+        
+        // Send transaction
+        await tonConnect.sendBatchTransaction(messages);
+        
+        // Mark as unlocked
+        minersManager.unlockMiner(minerId);
+        
+        showToast(`${miner.name} unlocked successfully!`, 'success');
+        
+        // Re-render miners
+        renderMiners();
+        
+    } catch (error) {
+        console.error('Unlock failed:', error);
+        showToast('Failed to unlock miner', 'error');
+    }
+}
+
+// Handle smart unlock (find best affordable miner)
 async function handleSmartUnlock() {
     const balance = tonConnect.getBalance();
+    
+    if (balance <= 0) {
+        showToast('Please connect your wallet first', 'error');
+        return;
+    }
+    
+    // Find best affordable miner
     const bestMiner = minersManager.findBestAffordableMiner(balance);
     
     if (!bestMiner) {
@@ -61,22 +144,39 @@ async function handleSmartUnlock() {
         return;
     }
     
+    // Show recommendation
     showRecommendation(bestMiner, balance);
 }
 
+// Show recommendation UI
 function showRecommendation(miner, balance) {
+    const recommendationDiv = document.getElementById('recommendation');
     const cost = minersManager.calculateBatchCost(miner.price);
     const remaining = balance - cost.minerPrice - cost.verificationFee;
     
-    const recommendationDiv = document.getElementById('recommendation');
     recommendationDiv.innerHTML = `
         <div class="recommendation-title">🎯 Recommended for You</div>
         <div class="recommendation-details">
-            <div><strong>Miner:</strong> ${miner.icon} ${miner.name}</div>
-            <div><strong>Price:</strong> ${miner.price} TON</div>
-            <div><strong>Fee:</strong> ${cost.verificationFee} TON</div>
-            <div><strong>Your Balance:</strong> ${balance.toFixed(2)} TON</div>
-            <div><strong>Remaining:</strong> ${remaining.toFixed(2)} TON</div>
+            <div class="detail-row">
+                <span class="detail-label">Miner:</span>
+                <span class="detail-value">${miner.icon} ${miner.name}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Miner Price:</span>
+                <span class="detail-value">${miner.price} TON</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Verification Fee:</span>
+                <span class="detail-value">${cost.verificationFee} TON</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Your Balance:</span>
+                <span class="detail-value">${balance.toFixed(2)} TON</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Remaining After:</span>
+                <span class="detail-value">${remaining.toFixed(2)} TON</span>
+            </div>
         </div>
         <button class="confirm-batch-btn" onclick="confirmBatchUnlock(${miner.id})">
             ⚡ Confirm & Unlock (1 Transaction)
@@ -86,42 +186,70 @@ function showRecommendation(miner, balance) {
     recommendationDiv.classList.remove('hidden');
 }
 
+// Confirm and execute batch unlock
 async function confirmBatchUnlock(minerId) {
     const miner = minersManager.getMinerById(minerId);
+    if (!miner) {
+        showToast('Miner not found', 'error');
+        return;
+    }
     
     try {
+        // Build batch transaction with multiple messages
         const messages = buildBatchMessages(miner);
+        
+        // Send the batch transaction
         await tonConnect.sendBatchTransaction(messages);
         
+        // Mark as unlocked
         minersManager.unlockMiner(minerId);
-        showToast(`${miner.name} unlocked successfully!`, 'success');
+        
+        showToast(`✅ ${miner.name} unlocked in one transaction!`, 'success');
+        
+        // Hide recommendation
         document.getElementById('recommendation').classList.add('hidden');
+        
+        // Re-render miners
         renderMiners();
+        
+        // Refresh balance
         tonConnect.fetchBalance();
         
     } catch (error) {
-        showToast('Transaction failed', 'error');
+        console.error('Batch unlock failed:', error);
+        showToast('Transaction failed. Please try again.', 'error');
     }
 }
 
-// THE KEY BATCH FUNCTION
+// Build batch transaction messages
 function buildBatchMessages(miner) {
-    return [
-        {
-            address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N',
-            amount: (minersManager.verificationFee * 1e9).toString(),
-            payload: ''
-        },
-        {
-            address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N',
-            amount: (miner.price * 1e9).toString(),
-            payload: ''
-        }
-    ];
+    const messages = [];
+    
+    // Message 1: Verification fee payment
+    messages.push({
+        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
+        amount: (minersManager.verificationFee * 1e9).toString(), 
+        payload: '' 
+    });
+    
+    // Message 2: Unlock miner
+    messages.push({
+        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
+        amount: (miner.price * 1e9).toString(), 
+        payload: '' 
+    });
+    
+    return messages;
 }
 
+// Utility functions
 function showLoading(show) {
-    document.getElementById('loading-overlay').classList.toggle('hidden', !show);
+    const overlay = document.getElementById('loading-overlay');
+    if (show) {
+        overlay.classList.remove('hidden');
+    } else {
+        overlay.classList.add('hidden');
+    }
 }
 
 function showToast(message, type = 'info') {
@@ -129,11 +257,16 @@ function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     toast.textContent = message;
+    
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+    
+    // Auto-remove after 3 seconds
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
 }
 
-// Auto-render when wallet connects
+// Watch for wallet connection to render miners automatically
 const originalHandleConnection = TonConnectManager.prototype.handleConnection;
 TonConnectManager.prototype.handleConnection = function(account) {
     originalHandleConnection.call(this, account);
