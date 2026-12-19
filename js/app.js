@@ -5,29 +5,23 @@ let minersManager;
 
 // Initialize app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-    // Safety check to ensure ton-connect.js loaded properly
     if (typeof TonConnectManager === 'undefined') {
         console.error('TonConnectManager not loaded! Check ton-connect.js');
         alert('App initialization failed. Please refresh.');
         return;
     }
 
-    // Initialize managers
     tonConnect = new TonConnectManager();
     minersManager = new MinersManager();
-    
-    // Setup event listeners
     setupEventListeners();
     
     console.log('TON Miner Demo initialized');
 });
 
 function setupEventListeners() {
-    // Smart unlock button
     document.getElementById('smart-unlock-btn').addEventListener('click', handleSmartUnlock);
 }
 
-// Render miners grid
 function renderMiners() {
     const minersGrid = document.getElementById('miners-grid');
     const miners = minersManager.getAllMiners();
@@ -42,7 +36,6 @@ function renderMiners() {
     });
 }
 
-// Create miner card element
 function createMinerCard(miner, canAfford) {
     const card = document.createElement('div');
     card.className = `miner-card ${miner.isUnlocked ? 'unlocked' : ''}`;
@@ -80,7 +73,6 @@ function createMinerCard(miner, canAfford) {
     return card;
 }
 
-// Handle individual miner unlock
 async function handleUnlockMiner(minerId) {
     const miner = minersManager.getMinerById(minerId);
     if (!miner) {
@@ -101,33 +93,27 @@ async function handleUnlockMiner(minerId) {
         return;
     }
     
-    // Show confirmation
     const confirmed = confirm(`Unlock ${miner.name}?\n\nPrice: ${miner.price} TON\nFee: ${cost.verificationFee} TON\nTotal: ${cost.total.toFixed(2)} TON\n\nProceed?`);
     
     if (!confirmed) return;
     
     try {
-        // Build batch transaction
+        showLoading(true);
         const messages = buildBatchMessages(miner);
-        
-        // Send transaction
         await tonConnect.sendBatchTransaction(messages);
         
-        // Mark as unlocked
         minersManager.unlockMiner(minerId);
-        
         showToast(`${miner.name} unlocked successfully!`, 'success');
-        
-        // Re-render miners
         renderMiners();
         
     } catch (error) {
         console.error('Unlock failed:', error);
         showToast('Failed to unlock miner', 'error');
+    } finally {
+        showLoading(false);
     }
 }
 
-// Handle smart unlock (find best affordable miner)
 async function handleSmartUnlock() {
     const balance = tonConnect.getBalance();
     
@@ -136,7 +122,6 @@ async function handleSmartUnlock() {
         return;
     }
     
-    // Find best affordable miner
     const bestMiner = minersManager.findBestAffordableMiner(balance);
     
     if (!bestMiner) {
@@ -144,11 +129,9 @@ async function handleSmartUnlock() {
         return;
     }
     
-    // Show recommendation
     showRecommendation(bestMiner, balance);
 }
 
-// Show recommendation UI
 function showRecommendation(miner, balance) {
     const recommendationDiv = document.getElementById('recommendation');
     const cost = minersManager.calculateBatchCost(miner.price);
@@ -186,7 +169,6 @@ function showRecommendation(miner, balance) {
     recommendationDiv.classList.remove('hidden');
 }
 
-// Confirm and execute batch unlock
 async function confirmBatchUnlock(minerId) {
     const miner = minersManager.getMinerById(minerId);
     if (!miner) {
@@ -195,7 +177,7 @@ async function confirmBatchUnlock(minerId) {
     }
     
     try {
-        showLoading(true); // ✅ Show loading spinner
+        showLoading(true);
         
         const messages = buildBatchMessages(miner);
         await tonConnect.sendBatchTransaction(messages);
@@ -211,55 +193,36 @@ async function confirmBatchUnlock(minerId) {
         console.error('Batch unlock failed:', error);
         showToast('Transaction failed or was rejected.', 'error');
     } finally {
-        showLoading(false); // ✅ Hide loading spinner no matter what
+        showLoading(false);
     }
 }
 
-// Build batch transaction messages
+// ✅ FIXED: Removed the empty 'payload' property to prevent wallet crashes
 function buildBatchMessages(miner) {
     const messages = [];
     
-    // Message 1: Verification fee payment
     messages.push({
         address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
         amount: (minersManager.verificationFee * 1e9).toString()
-        // ✅ REMOVED payload: '' to prevent wallet crash
     });
     
-    // Message 2: Unlock miner
     messages.push({
         address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
         amount: (miner.price * 1e9).toString()
-        // ✅ REMOVED payload: '' to prevent wallet crash
     });
     
     console.log('📦 Prepared Batch Messages:', messages);
     return messages;
 }
-    // Message 1: Verification fee payment
-    messages.push({
-        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
-        amount: (minersManager.verificationFee * 1e9).toString(), 
-        payload: '' 
-    });
-    
-    // Message 2: Unlock miner
-    messages.push({
-        address: 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', 
-        amount: (miner.price * 1e9).toString(), 
-        payload: '' 
-    });
-    
-    return messages;
-}
 
-// Utility functions
 function showLoading(show) {
     const overlay = document.getElementById('loading-overlay');
-    if (show) {
-        overlay.classList.remove('hidden');
-    } else {
-        overlay.classList.add('hidden');
+    if (overlay) {
+        if (show) {
+            overlay.classList.remove('hidden');
+        } else {
+            overlay.classList.add('hidden');
+        }
     }
 }
 
@@ -271,7 +234,6 @@ function showToast(message, type = 'info') {
     
     container.appendChild(toast);
     
-    // Auto-remove after 3 seconds
     setTimeout(() => {
         toast.remove();
     }, 3000);
