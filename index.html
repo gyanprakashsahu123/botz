@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TON Miner Demo</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/index.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>⛏️ TON Miner</h1>
+            <div id="wallet-status" class="wallet-status">
+                <span class="status-text">Not Connected</span>
+            </div>
+        </header>
+
+        <!-- User Info -->
+        <div id="user-info" class="user-info hidden">
+            <div class="balance-card">
+                <div class="balance-label">Your Balance</div>
+                <div class="balance-amount"><span id="user-balance">0</span> TON</div>
+            </div>
+            <div class="address-display">
+                <span id="wallet-address">-</span>
+            </div>
+        </div>
+
+        <!-- Connect Wallet Button -->
+        <div id="connect-section" class="connect-section">
+            <button id="connect-wallet-btn" class="btn btn-primary">
+                🔗 Connect Wallet
+            </button>
+        </div>
+
+        <!-- Miners Section -->
+        <div id="miners-section" class="miners-section hidden">
+            <h2>Available Miners</h2>
+            <div id="miners-grid" class="miners-grid">
+                <!-- Miners will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Batch Unlock Section -->
+        <div id="batch-section" class="batch-section hidden">
+            <h2>🎯 Smart Unlock</h2>
+            <p class="batch-description">
+                We'll find the best miner you can afford and unlock it in one transaction!
+            </p>
+            <button id="smart-unlock-btn" class="btn btn-success">
+                ⚡ Find & Unlock Best Miner
+            </button>
+            <div id="recommendation" class="recommendation hidden">
+                <!-- Recommendation will appear here -->
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="spinner"></div>
+            <p>Processing transaction...</p>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script src="js/miners.js"></script>
+    <script src="js/ton-connect.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
