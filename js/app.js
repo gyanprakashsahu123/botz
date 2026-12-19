@@ -195,29 +195,23 @@ async function confirmBatchUnlock(minerId) {
     }
     
     try {
-        // Build batch transaction with multiple messages
-        const messages = buildBatchMessages(miner);
+        showLoading(true); // ✅ Show loading spinner
         
-        // Send the batch transaction
+        const messages = buildBatchMessages(miner);
         await tonConnect.sendBatchTransaction(messages);
         
-        // Mark as unlocked
         minersManager.unlockMiner(minerId);
-        
         showToast(`✅ ${miner.name} unlocked in one transaction!`, 'success');
         
-        // Hide recommendation
         document.getElementById('recommendation').classList.add('hidden');
-        
-        // Re-render miners
         renderMiners();
-        
-        // Refresh balance
         tonConnect.fetchBalance();
         
     } catch (error) {
         console.error('Batch unlock failed:', error);
-        showToast('Transaction failed. Please try again.', 'error');
+        showToast('Transaction failed or was rejected.', 'error');
+    } finally {
+        showLoading(false); // ✅ Hide loading spinner no matter what
     }
 }
 
